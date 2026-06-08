@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QC Checker Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #635BFF;
+            --primary-dark: #4B45C6;
+            --primary-light: #7A73FF;
+            --bg: #0A0E1A;
+            --card: #131825;
+            --card-border: #1E2537;
+            --text: #FFFFFF;
+            --text-secondary: #8892A7;
+            --success: #00D4AA;
+            --warning: #FFB224;
+            --error: #FF5C5C;
+            --gradient: linear-gradient(135deg, #635BFF 0%, #A259FF 100%);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated background */
+        .bg-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(99, 91, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(99, 91, 255, 0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .bg-glow {
+            position: fixed;
+            top: -200px;
+            right: -200px;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(99, 91, 255, 0.15) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+            animation: pulse 8s ease-in-out infinite;
+        }
+
+        .bg-glow-2 {
+            position: fixed;
+            bottom: -200px;
+            left: -200px;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(162, 89, 255, 0.1) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+            animation: pulse 10s ease-in-out infinite reverse;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.2); opacity: 1; }
+        }
+
+        /* Layout */
+        .app {
+            position: relative;
+            z-index: 1;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 24px;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 48px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 44px;
+            height: 44px;
+            background: var(--gradient);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            box-shadow: 0 4px 20px rgba(99, 91, 255, 0.3);
+        }
+
+        .logo-text {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-text span {
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-badge {
+            padding: 6px 14px;
+            background: rgba(99, 91, 255, 0.1);
+            border: 1px solid rgba(99, 91, 255, 0.3);
+            border-radius: 20px;
+            font-size: 12px;
+            color: var(--primary-light);
+            font-weight: 500;
+        }
+
+        /* Main Card */
+        .main-card {
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 48px;
+            margin-bottom: 32px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .main-card:hover {
+            border-color: rgba(99, 91, 255, 0.3);
+            box-shadow: 0 20px 60px rgba(99, 91, 255, 0.1);
+        }
+
+        .card-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .card-header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            letter-spacing: -0.5px;
+        }
+
+        .card-header p {
+            color: var(--text-secondary);
+            font-size: 16px;
+        }
+
+        /* Form */
+        .form-group {
+            margin-bottom: 28px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 16px 20px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            color: var(--text);
+            font-size: 15px;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .form-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 91, 255, 0.15);
+            background: rgba(99, 91, 255, 0.03);
+        }
+
+        .form-input::placeholder {
+            color: #4A5568;
+        }
+
+        /* Case Type Selector */
+        .case-type-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .case-type-btn {
+            padding: 16px 20px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .case-type-btn:hover {
+            border-color: rgba(99, 91, 255, 0.5);
+            background: rgba(99, 91, 255, 0.05);
+            color: var(--text);
+        }
+
+        .case-type-btn.active {
+            border-color: var(--primary);
+            background: rgba(99, 91, 255, 0.1);
+            color: var(--text);
+            box-shadow: 0 0 0 3px rgba(99, 91, 255, 0.15);
+        }
+
+        .case-type-btn .icon {
+            font-size: 20px;
+        }
+
+        /* Submit Button */
+        .submit-btn {
+            width: 100%;
+            padding: 18px;
+            background: var(--gradient);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 12px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(99, 91, 255, 0.4);
+        }
+
+        .submit-btn:active {
+            transform: translateY(0);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .submit-btn .btn-loader {
+            display: none;
+        }
+
+        .submit-btn.loading .btn-text {
+            display: none;
+        }
+
+        .submit-btn.loading .btn-loader {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Results Section */
+        .results-section {
+            display: none;
+            animation: slideUp 0.5s ease;
+        }
+
+        .results-section.visible {
+            display: block;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Score Ring */
+        .score-card {
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .score-ring-container {
+            position: relative;
+            width: 180px;
+            height: 180px;
+            margin: 0 auto 24px;
+        }
+
+        .score-ring {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .score-ring-bg {
+            fill: none;
+            stroke: var(--card-border);
+            stroke-width: 10;
+        }
+
+        .score-ring-fill {
+            fill: none;
+            stroke-width: 10;
+            stroke-linecap: round;
+            stroke-dasharray: 440;
+            stroke-dashoffset: 440;
+            transition: stroke-dashoffset 1.5s ease;
+        }
+
+        .score-number {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 48px;
+            font-weight: 700;
+        }
+
+        .score-label {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-top: -4px;
+        }
+
+        .rating-badge {
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            margin-top: 16px;
+        }
+
+        .rating-excellent { background: rgba(0, 212, 170, 0.1); color: var(--success); border: 1px solid rgba(0, 212, 170, 0.3); }
+        .rating-good { background: rgba(99, 91, 255, 0.1); color: var(--primary-light); border: 1px solid rgba(99, 91, 255, 0.3); }
+        .rating-improvement { background: rgba(255, 178, 36, 0.1); color: var(--warning); border: 1px solid rgba(255, 178, 36, 0.3); }
+        .rating-critical { background: rgba(255, 92, 92, 0.1); color: var(--error); border: 1px solid rgba(255, 92, 92, 0.3); }
+
+        /* Steps Table */
+        .steps-card {
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 32px;
+            margin-bottom: 24px;
+        }
+
+        .steps-card h3 {
+            font-size: 18px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .step-row {
+            display: flex;
+            align-items: center;
+            padding: 14px 16px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            transition: background 0.2s;
+        }
+
+        .step-row:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .step-status {
+            font-size: 20px;
+            margin-right: 14px;
+            width: 28px;
+        }
+
+        .step-name {
+            flex: 1;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .step-score {
+            font-size: 14px;
+            font-weight: 600;
+            padding: 4px 12px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .step-score.full { color: var(--success); }
+        .step-score.partial { color: var(--warning); }
+        .step-score.zero { color: var(--error); }
+
+        /* Errors & Fixes */
+        .errors-card {
+            background: var(--card);
+            border: 1px solid rgba(255, 92, 92, 0.2);
+            border-radius: 20px;
+            padding: 32px;
+            margin-bottom: 24px;
+        }
+
+        .errors-card h3 {
+            color: var(--error);
+            font-size: 18px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .error-item {
+            padding: 12px 16px;
+            background: rgba(255, 92, 92, 0.05);
+            border-left: 3px solid var(--error);
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 10px;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .fixes-card {
+            background: var(--card);
+            border: 1px solid rgba(0, 212, 170, 0.2);
+            border-radius: 20px;
+            padding: 32px;
+            margin-bottom: 24px;
+        }
+
+        .fixes-card h3 {
+            color: var(--success);
+            font-size: 18px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .fix-item {
+            padding: 12px 16px;
+            background: rgba(0, 212, 170, 0.05);
+            border-left: 3px solid var(--success);
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 10px;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        /* Tip */
+        .tip-card {
+            background: var(--card);
+            border: 1px solid rgba(99, 91, 255, 0.2);
+            border-radius: 20px;
+            padding: 24px 32px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .tip-icon {
+            font-size: 28px;
+        }
+
+        .tip-text {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        /* Reset Button */
+        .reset-btn {
+            width: 100%;
+            padding: 16px;
+            background: transparent;
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 24px;
+        }
+
+        .reset-btn:hover {
+            border-color: var(--primary);
+            color: var(--text);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .app { padding: 20px 16px; }
+            .main-card { padding: 28px 20px; }
+            .case-type-grid { grid-template-columns: 1fr; }
+            .header { flex-direction: column; gap: 12px; }
+            .card-header h1 { font-size: 24px; }
+        }
+
+        /* Paste Area */
+        .paste-area {
+            width: 100%;
+            min-height: 150px;
+            padding: 16px 20px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            color: var(--text);
+            font-size: 14px;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            resize: vertical;
+            outline: none;
+            transition: all 0.3s ease;
+            line-height: 1.6;
+        }
+
+        .paste-area:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 91, 255, 0.15);
+        }
+
+        .paste-area::placeholder {
+            color: #4A5568;
+        }
+
+        .or-divider {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 12px;
+            margin: 16px 0;
+            position: relative;
+        }
+
+        .or-divider::before,
+        .or-divider::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            width: 40%;
+            height: 1px;
+            background: var(--card-border);
+        }
+
+        .or-divider::before { left: 0; }
+        .or-divider::after { right: 0; }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="bg-glow"></div>
+    <div class="bg-glow-2"></div>
+
+    <div class="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <div class="logo-icon">⚡</div>
+                <div class="logo-text"><span>QC Checker</span></div>
+            </div>
+            <div class="header-badge">✨ Powered by KAI</div>
+        </header>
+
+        <!-- Input Card -->
+        <div class="main-card" id="inputCard">
+            <div class="card-header">
+                <h1>Quality Check a Case</h1>
+                <p>Paste your GAIA case link, select case type, and get instant scoring</p>
+            </div>
+
+            <!-- GAIA Link -->
+            <div class="form-group">
+                <label class="form-label">GAIA Case Link</label>
+                <input 
+                    type="text" 
+                    class="form-input" 
+                    id="gaiaLink" 
+                    placeholder="https://admin.corp.stripe.com/case-management/cases/casef_..."
+                >
+            </div>
+
+            <!-- Case Details Paste -->
+            <div class="or-divider">PASTE CASE DETAILS</div>
+            <div class="form-group">
+                <label class="form-label">Case Notes & Details</label>
+                <textarea 
+                    class="paste-area" 
+                    id="caseDetails" 
+                    placeholder="Paste case notes, timeline, actions taken from GAIA here..."
+                ></textarea>
+            </div>
+
+            <!-- Case Type -->
+            <div class="form-group">
+                <label class="form-label">Case Type</label>
+                <div class="case-type-grid">
+                    <button class="case-type-btn" data-type="levy" onclick="selectType(this)">
+                        <span class="icon">📄</span>
+                        <span>Levy</span>
+                    </button>
+                    <button class="case-type-btn" data-type="lien" onclick="selectType(this)">
+                        <span class="icon">🔗</span>
+                        <span>Lien</span>
+                    </button>
+                    <button class="case-type-btn" data-type="release" onclick="selectType(this)">
+                        <span class="icon">🔓</span>
+                        <span>Release</span>
+                    </button>
+                    <button class="case-type-btn" data-type="garnishment" onclick="selectType(this)">
+                        <span class="icon">💰</span>
+                        <span>Garnishment</span>
+                    </button>
+                    <button class="case-type-btn" data-type="subpoena" onclick="selectType(this)">
+                        <span class="icon">📋</span>
+                        <span>Subpoena</span>
+                    </button>
+                    <button class="case-type-btn" data-type="other" onclick="selectType(this)">
+                        <span class="icon">📁</span>
+                        <span>Other</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Submit -->
+            <button class="submit-btn" id="submitBtn" onclick="runQC()" disabled>
+                <span class="btn-text">🔍 Run Quality Check</span>
+                <span class="btn-loader">
+                    <span class="spinner"></span>
+                    KAI is reviewing...
+                </span>
+            </button>
+        </div>
+
+        <!-- Results Section -->
+        <div class="results-section" id="resultsSection">
+            <!-- Score -->
+            <div class="score-card">
+                <div class="score-ring-container">
+                    <svg class="score-ring" viewBox="0 0 160 160">
+                        <circle class="score-ring-bg" cx="80" cy="80" r="70"/>
+                        <circle class="score-ring-fill" id="scoreRing" cx="80" cy="80" r="70"/>
+                    </svg>
+                    <div class="score-number" id="scoreNumber">0</div>
+                </div>
+                <div class="score-label">out of 100</div>
+                <div class="rating-badge" id="ratingBadge">Loading...</div>
+            </div>
+
+            <!-- Steps -->
+            <div class="steps-card">
+                <h3>📊 Step-by-Step Review</h3>
+                <div id="stepsContainer"></div>
+            </div>
+
+            <!-- Errors -->
+            <div class="errors-card" id="errorsCard">
+                <h3>❌ Errors Found</h3>
+                <div id="errorsContainer"></div>
+            </div>
+
+            <!-- Fixes -->
+            <div class="fixes-card" id="fixesCard">
+                <h3>🔧 How to Fix</h3>
+                <div id="fixesContainer"></div>
+            </div>
+
+            <!-- Tip -->
+            <div class="tip-card">
+                <span class="tip-icon">💡</span>
+                <span class="tip-text" id="tipText">Great work! Keep documenting all IDs in your case notes for faster reviews.</span>
+            </div>
+
+            <!-- Reset -->
+            <button class="reset-btn" onclick="resetDashboard()">← Check Another Case</button>
+        </div>
+    </div>
+
+    <script>
+        let selectedType = null;
+
+        function selectType(btn) {
+            document.querySelectorAll('.case-type-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            selectedType = btn.dataset.type;
+            checkReady();
+        }
+
+        function checkReady() {
+            const link = document.getElementById('gaiaLink').value.trim();
+            const details = document.getElementById('caseDetails').value.trim();
+            const hasInput = link || details;
+            document.getElementById('submitBtn').disabled = !(hasInput && selectedType);
+        }
+
+        document.getElementById('gaiaLink').addEventListener('input', checkReady);
+        document.getElementById('caseDetails').addEventListener('input', checkReady);
+
+        function runQC() {
+            const btn = document.getElementById('submitBtn');
+            btn.classList.add('loading');
+            btn.disabled = true;
+
+            // Simulate KAI processing (replace with real KAI API call later)
+            setTimeout(() => {
+                btn.classList.remove('loading');
+                document.getElementById('inputCard').style.display = 'none';
+                showResults(getMockResults());
+            }, 3000);
+        }
+
+        function getMockResults() {
+            // This is mock data — replace with real KAI response
+            return {
+                score: 78,
+                steps: [
+                    { name: 'Notice Validation', status: '✅', score: 10 },
+                    { name: 'Debtor Identification', status: '✅', score: 10 },
+                    { name: 'Hold/Freeze Action', status: '✅', score: 10 },
+                    { name: 'Balance & Amount Verification', status: '✅', score: 10 },
+                    { name: 'Competing Levies/Liens', status: '⚠️', score: 5 },
+                    { name: 'Bankruptcy Check', status: '❌', score: 0 },
+                    { name: 'Response to Authority', status: '✅', score: 10 },
+                    { name: 'Payment/Remittance', status: '⚠️', score: 5 },
+                    { name: 'Case Documentation', status: '✅', score: 10 },
+                    { name: 'Closure & Follow-up', status: '⚠️', score: 8 },
+                ],
+                errors: [
+                    'Bankruptcy check not documented — no evidence debtor was checked for active bankruptcy',
+                    'Competing levies section incomplete — no note confirming whether other claims exist',
+                    'Payment method not clearly documented in case notes',
+                ],
+                fixes: [
+                    'Add a case note confirming bankruptcy check was performed (even if no bankruptcy found)',
+                    'Document that competing levies/liens were checked and note the result',
+                    'Specify the payment method used (MyTax Illinois, CCD+TPP, or mail) in case notes',
+                ],
+                tip: 'Always document "negative findings" too — saying "No bankruptcy found" is just as important as documenting when one exists.',
+            };
+        }
+
+        function showResults(data) {
+            const section = document.getElementById('resultsSection');
+            section.classList.add('visible');
+
+            // Animate score ring
+            const ring = document.getElementById('scoreRing');
+            const circumference = 2 * Math.PI * 70;
+            ring.style.strokeDasharray = circumference;
+            const offset = circumference - (data.score / 100) * circumference;
+
+            let color = '#00D4AA';
+            let ratingText = '🟢 Excellent';
+            let ratingClass = 'rating-excellent';
+
+            if (data.score < 70) { color = '#FF5C5C'; ratingText = '🔴 Critical'; ratingClass = 'rating-critical'; }
+            else if (data.score < 85) { color = '#FFB224'; ratingText = '🟡 Needs Improvement'; ratingClass = 'rating-improvement'; }
+            else if (data.score < 95) { color = '#635BFF'; ratingText = '🔵 Good'; ratingClass = 'rating-good'; }
+
+            ring.style.stroke = color;
+
+            setTimeout(() => {
+                ring.style.strokeDashoffset = offset;
+            }, 100);
+
+            // Animate score number
+            animateNumber(document.getElementById('scoreNumber'), 0, data.score, 1500);
+
+            // Rating badge
+            const badge = document.getElementById('ratingBadge');
+            badge.textContent = ratingText;
+            badge.className = `rating-badge ${ratingClass}`;
+
+            // Steps
+            const stepsContainer = document.getElementById('stepsContainer');
+            stepsContainer.innerHTML = data.steps.map(step => {
+                let scoreClass = 'full';
+                if (step.score === 0) scoreClass = 'zero';
+                else if (step.score < 10) scoreClass = 'partial';
+
+                return `
+                    <div class="step-row">
+                        <span class="step-status">${step.status}</span>
+                        <span class="step-name">${step.name}</span>
+                        <span class="step-score $${scoreClass}">$${step.score}/10</span>
+                    </div>
+                `;
+            }).join('');
+
+            // Errors
+            const errorsContainer = document.getElementById('errorsContainer');
+            errorsContainer.innerHTML = data.errors.map(e => `<div class="error-item">${e}</div>`).join('');
+
+            // Fixes
+            const fixesContainer = document.getElementById('fixesContainer');
+            fixesContainer.innerHTML = data.fixes.map(f => `<div class="fix-item">${f}</div>`).join('');
+
+            // Tip
+            document.getElementById('tipText').textContent = data.tip;
+
+            // Scroll to results
+            section.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function animateNumber(el, start, end, duration) {
+            const range = end - start;
+            const startTime = performance.now();
+
+            function update(currentTime) {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const eased = 1 - Math.pow(1 - progress, 3);
+                el.textContent = Math.round(start + range * eased);
+                if (progress < 1) requestAnimationFrame(update);
+            }
+
+            requestAnimationFrame(update);
+        }
+
+        function resetDashboard() {
+            document.getElementById('inputCard').style.display = 'block';
+            document.getElementById('resultsSection').classList.remove('visible');
+            document.getElementById('gaiaLink').value = '';
+            document.getElementById('caseDetails').value = '';
+            document function resetDashboard() {
+            document.getElementById('inputCard').style.display = 'block';
+            document.getElementById('resultsSection').classList.remove('visible');
+            document.getElementById('gaiaLink').value = '';
+            document.getElementById('caseDetails').value = '';
+            document.querySelectorAll('.case-type-btn').forEach(b => b.classList.remove('active'));
+            selectedType = null;
+            document.getElementById('submitBtn').disabled = true;
+            document.getElementById('scoreNumber').textContent = '0';
+            const ring = document.getElementById('scoreRing');
+            ring.style.strokeDashoffset = 440;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
